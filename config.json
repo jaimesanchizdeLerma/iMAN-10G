@@ -1,0 +1,11 @@
+{
+  "modelo": "qwen2.5:3b",
+  "puerto": 8000,
+  "host": "127.0.0.1",
+  "proveedor_activo": "ollama",
+  "modelos_por_proveedor": {
+    "groq": "llama-3.1-8b-instant",
+    "ollama": "qwen2.5:3b"
+  },
+  "claves": {}
+}

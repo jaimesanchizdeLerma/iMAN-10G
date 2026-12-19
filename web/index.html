@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iMAN 10G · Prototipo local</title>
+<style>
+  :root{
+    --bg:#05010a; --rosa:#ff1493; --cian:#00ffff; --verde:#00ff88; --violeta:#b000ff;
+    --glass:rgba(18,4,30,.78); --borde:rgba(255,20,147,.35); --txt:#f8f9fa; --sub:#d2c5e5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,sans-serif}
+  body{background:radial-gradient(circle at 50% 10%,#1a0633 0%,var(--bg) 100%);color:var(--txt);min-height:100vh;padding:22px}
+  .wrap{max-width:1150px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;background:var(--glass);backdrop-filter:blur(25px);
+    border:1px solid var(--borde);border-radius:20px;padding:14px 22px;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+  .brand{font-weight:800;letter-spacing:2px;color:var(--cian);text-shadow:0 0 12px rgba(0,255,255,.5);font-size:1.05rem}
+  .estado-ia{font-size:.75rem;padding:5px 12px;border-radius:14px;border:1px solid}
+  .ia-on{color:var(--verde);border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.08)}
+  .ia-off{color:var(--rosa);border-color:rgba(255,20,147,.4);background:rgba(255,20,147,.08)}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+  nav button{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:var(--sub);padding:9px 16px;
+    border-radius:12px;cursor:pointer;font-size:.9rem;font-weight:600;transition:.25s}
+  nav button:hover{border-color:var(--cian);box-shadow:0 0 12px rgba(0,255,255,.25)}
+  nav button.activo{background:linear-gradient(135deg,var(--rosa),#ff69b4);color:#fff;border-color:transparent}
+  .pestaña{display:none}.pestaña.activa{display:block}
+  .card{background:var(--glass);backdrop-filter:blur(30px);border:1px solid var(--borde);border-radius:24px;padding:26px;margin-bottom:18px;
+    box-shadow:0 0 45px rgba(255,20,147,.15)}
+  h2{background:linear-gradient(135deg,#fff,var(--rosa));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+  p,label,li{color:var(--sub);line-height:1.6;font-size:.95rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:16px 0}
+  .stat{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;text-align:center}
+  .stat b{display:block;font-size:1.4rem;color:var(--cian);text-shadow:0 0 12px rgba(0,255,255,.4);margin-top:6px}
+  .stat small{color:var(--sub);font-size:.78rem}
+  input,textarea,select{width:100%;padding:12px 14px;background:rgba(5,1,10,.7);border:1px solid rgba(255,20,147,.3);
+    border-radius:12px;color:#fff;font-size:.95rem;margin:6px 0 14px;outline:none;transition:.3s}
+  input:focus,textarea:focus{border-color:var(--cian);box-shadow:0 0 12px rgba(0,255,255,.25)}
+  label{font-size:.85rem;font-weight:600}
+  .btn{background:linear-gradient(135deg,var(--rosa),#ff69b4);color:#fff;border:none;padding:11px 20px;border-radius:12px;
+    font-weight:700;cursor:pointer;font-size:.92rem;box-shadow:0 4px 16px rgba(255,20,147,.35);transition:.25s}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,20,147,.6)}
+  .btn.sec{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);box-shadow:none}
+  .btn.sec:hover{border-color:var(--cian)}
+  .chat{height:340px;overflow-y:auto;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px;margin-bottom:12px}
+  .msg{margin-bottom:12px;padding:10px 14px;border-radius:14px;max-width:85%;font-size:.92rem;line-height:1.5;white-space:pre-wrap}
+  .msg.user{margin-left:auto;background:rgba(255,20,147,.15);border:1px solid rgba(255,20,147,.3)}
+  .msg.ai{background:rgba(0,255,255,.07);border:1px solid rgba(0,255,255,.2)}
+  .msg small{display:block;color:var(--sub);font-size:.7rem;margin-top:5px}
+  .fila{display:flex;gap:10px;align-items:center}
+  .fila input{flex:1}
+  table{width:100%;border-collapse:collapse;margin-top:10px}
+  th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);font-size:.85rem}
+  th{color:var(--cian)}
+  .mono{font-family:Consolas,monospace;font-size:.8rem;color:var(--verde);word-break:break-all}
+  .chip{display:inline-block;padding:3px 10px;border-radius:10px;font-size:.72rem;border:1px solid rgba(0,255,136,.35);color:var(--verde);background:rgba(0,255,136,.07);margin:2px}
+  .log{font-family:Consolas,monospace;font-size:.8rem;background:rgba(0,0,0,.4);border-radius:12px;padding:14px;max-height:260px;overflow-y:auto;white-space:pre-wrap;color:var(--sub)}
+  .ok{color:var(--verde)} .warn{color:#ffd166}
+  pre{white-space:pre-wrap;font-family:Consolas,monospace;font-size:.82rem;background:rgba(0,0,0,.4);border-radius:12px;padding:14px;color:var(--sub);max-height:300px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">iMAN 10G · PROTOTIPO LOCAL / MODO SIMULACIÓN</div>
+    <div id="badgeIA" class="estado-ia ia-off">IA: comprobando…</div>
+  </header>
+
+  <nav id="nav">
+    <button class="activo" data-t="inicio">Inicio</button>
+    <button data-t="chat">Chat IA</button>
+    <button data-t="lineas">Líneas OMV</button>
+    <button data-t="agentes">Agentes</button>
+    <button data-t="capacidades">Capacidades XY-10</button>
+    <button data-t="rag">Documentos RAG</button>
+    <button data-t="sistema">Sistema</button>
+    <button data-t="ia">IA y Proveedores</button>
+  </nav>
+
+  <!-- INICIO -->
+  <section id="p-inicio" class="pestaña activa">
+    <div class="card">
+      <h2>Centro de Operaciones</h2>
+      <p>Prototipo local: API FastAPI, IA con Ollama, agentes experimentales y catálogo RAG.
+         No opera una red móvil ni activa eSIM, satélites, pagos o conectividad 10 Gbps.</p>
+      <div class="grid" id="statsInicio">
+        <div class="stat"><small>Líneas móviles reales</small><b id="s-lineas">–</b></div>
+        <div class="stat"><small>Ingresos cobrados (demo)</small><b id="s-fact">–</b></div>
+        <div class="stat"><small>Modelos IA locales</small><b id="s-modelos">–</b></div>
+        <div class="stat"><small>Documentos RAG</small><b id="s-rag">–</b></div>
+        <div class="stat"><small>Eventos auditoría</small><b id="s-eventos">–</b></div>
+        <div class="stat"><small>Tiempo activo</small><b id="s-uptime">–</b></div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" onclick="mostrar('chat')">Abrir Chat IA</button>
+        <button class="btn sec" onclick="mostrar('lineas')">Alta de línea</button>
+        <button class="btn sec" onclick="mostrar('capacidades')">Ver capacidades</button>
+      </div>
+    </div>
+    <div class="card"><h2>Los 10 bloques de la arquitectura</h2>
+      <p>Red y acceso · IA y autonomía · Seguridad y ZK · Monetización y OCS · Experiencia y producto ·
+         Orquestación plataforma · Servicios SaaS · Rendimiento 10G · Datos y RAG · Gestión y Ops
+         — 140 entradas de roadmap conceptual; no son módulos implementados.</p></div>
+  </section>
+
+  <!-- CHAT IA -->
+  <section id="p-chat" class="pestaña">
+    <div class="card">
+      <h2>Chat IA Local (gratuita)</h2>
+      <p id="modoChat"></p>
+      <div class="chat" id="chatBox"></div>
+      <div class="fila">
+        <input id="chatInput" placeholder="Escribe tu mensaje…" onkeydown="if(event.key==='Enter')enviarChat()">
+        <button class="btn" onclick="enviarChat()">Enviar</button>
+      </div>
+      <div class="fila" style="margin-top:10px">
+        <input id="directivaInput" placeholder="Directiva / concepto a analizar (modo autónomo)…">
+        <button class="btn sec" onclick="enviarDirectiva()">Analizar directiva</button>
+      </div>
+      <pre id="directivaOut" style="display:none"></pre>
+    </div>
+  </section>
+
+  <!-- LÍNEAS -->
+  <section id="p-lineas" class="pestaña">
+    <div class="card">
+      <h2>Crear registro de suscriptor (simulación)</h2><p>Este formulario solo guarda datos de prueba en SQLite. No activa una línea ni genera una eSIM real.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">
+        <div><label>Nombre de prueba</label><input id="al-nombre" placeholder="Ej. Usuario Demo"></div>
+        <div><label>Documento ficticio</label><input id="al-dni" placeholder="Ej. DOC-DEMO"></div>
+        <div><label>Teléfono ficticio</label><input id="al-tel" placeholder="Ej. 000000000"></div>
+        <div><label>Tarifa</label>
+          <select id="al-tarifa">
+            <option>iMAN 10G Infinite Corporate (Quantum)</option>
+            <option selected>iMAN 10G Holographic Mesh</option>
+            <option>iMAN Global NTN Satellite</option>
+            <option>iMAN Fucsia 50GB</option>
+          </select></div>
+      </div>
+      <button class="btn" onclick="altaLinea()">Crear registro de demostración</button>
+      <pre id="altaOut"></pre>
+    </div>
+    <div class="card">
+      <h2>Auditoría de línea</h2>
+      <div class="fila">
+        <input id="bus-tel" placeholder="Teléfono a auditar…">
+        <button class="btn sec" onclick="auditarLinea()">Auditar</button>
+      </div>
+      <pre id="audOut"></pre>
+      <div id="statsOut" style="margin-top:14px"></div>
+    </div>
+  </section>
+
+  <!-- AGENTES -->
+  <section id="p-agentes" class="pestaña">
+    <div class="card">
+      <h2>Enjambre Multi-Agente (Orquestador → Ejecutor → Auditor)</h2>
+      <label>Directiva o tarea</label>
+      <textarea id="ag-tarea" rows="3" placeholder="Ej: Planifica el lanzamiento de una tarifa 5G para clínicas y genera la estrategia comercial."></textarea>
+      <button class="btn" onclick="ejecutarAgentes()">Ejecutar enjambre</button>
+      <div id="agOut"></div>
+    </div>
+    <div class="card"><h2>Últimos eventos de auditoría</h2><div class="log" id="agLog">Cargando…</div></div>
+  </section>
+
+  <!-- CAPACIDADES -->
+  <section id="p-capacidades" class="pestaña">
+    <div class="card">
+      <h2>Catálogo de capacidades XY-10</h2>
+      <div class="fila">
+        <input id="cap-q" placeholder="Buscar capacidad…" oninput="cargarCapacidades()">
+        <button class="btn sec" onclick="cargarCapacidades()">Buscar</button>
+      </div>
+      <div id="capList"></div>
+    </div>
+    <div class="card"><h2>Memoria de ejecución XY-10</h2><div class="log" id="capMem"></div></div>
+  </section>
+
+  <!-- RAG -->
+  <section id="p-rag" class="pestaña">
+    <div class="card">
+      <h2>RAG vectorial local</h2>
+      <p>Indexa documentos en tu equipo y busca semánticamente (privacidad total, sin nube). Los documentos de la
+         carpeta <span class="mono">originales/</span> ya se indexan al arrancar.</p>
+      <label>Título</label><input id="rag-titulo" placeholder="Ej. contrato modelo">
+      <label>Texto a indexar</label><textarea id="rag-texto" rows="5" placeholder="Pega contenido del documento…"></textarea>
+      <button class="btn" onclick="ingestarRAG()">Indexar documento</button>
+      <div style="margin-top:18px"><label>Buscar en la base de conocimiento</label>
+        <div class="fila"><input id="rag-q" placeholder="Ej: seguridad ZK, tarifas, eSIM…"><button class="btn sec" onclick="buscarRAG()">Buscar</button></div></div>
+      <pre id="ragOut"></pre>
+    </div>
+  </section>
+
+  <!-- IA Y PROVEEDORES -->
+  <section id="p-ia" class="pestaña">
+    <div class="card">
+      <h2>IA gratuita: proveedores y modelos</h2>
+      <p>Proveedor activo: <b id="iaActivo" style="color:var(--verde)">–</b>. Cadena de respaldo automática:
+         Ollama local → Groq → Gemini → OpenRouter → HuggingFace → Together → DeepSeek → modo sin conexión.
+         Las claves se guardan en <span class="mono">.env</span> o <span class="mono">config.json</span> (nunca en el código).</p>
+      <div id="provList"></div>
+    </div>
+  </section>
+
+  <!-- SISTEMA -->
+  <section id="p-sistema" class="pestaña">
+    <div class="card">
+      <h2>Estado del ecosistema</h2>
+      <div class="grid" id="sysGrid"></div>
+      <button class="btn sec" onclick="cargarSistema()">Refrescar</button>
+    </div>
+    <div class="card"><h2>Catálogo conceptual / roadmap</h2><p><b id="capTotal"></b> elementos descritos; no implementados.</p>
+      <div class="log" id="capLog"></div></div>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.detail||r.status);return j};
+
+// --- Navegación ---
+function mostrar(t){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('activo',b.dataset.t===t));
+  document.querySelectorAll('.pestaña').forEach(p=>p.classList.toggle('activa',p.id==='p-'+t));
+  if(t==='inicio')cargarInicio();if(t==='capacidades'){cargarCapacidades();cargarMemXY10();}
+  if(t==='sistema')cargarSistema();if(t==='agentes')cargarLogAgentes();if(t==='ia')cargarProveedores();
+}
+document.getElementById('nav').addEventListener('click',e=>{if(e.target.dataset.t)mostrar(e.target.dataset.t)});
+
+// --- Estado IA ---
+async function refrescarIA(){
+  try{const h=await api('/api/health');const b=$('badgeIA');
+    b.className='estado-ia '+(h.ia?'ia-on':'ia-off');
+    b.textContent='IA local: '+(h.ia?'ACTIVA ('+h.modelo+')':'sin modelo (modo fallback)');
+    $('modoChat').textContent=h.ia?'Modelo activo: '+h.modelo+' (Ollama, gratuito y privado).':'Ollama no está respondiendo: el chat funciona en modo sin conexión. Instala Ollama y pulsa «ollama pull '+h.modelo+'».';
+  }catch(e){$('badgeIA').textContent='IA: no disponible';}
+}
+setInterval(refrescarIA,15000);refrescarIA();
+
+// --- Inicio ---
+async function cargarInicio(){
+  try{const s=await api('/api/sistema/estado');
+    $('s-lineas').textContent=s.lineas_activas;$('s-fact').textContent=s.facturacion_euros+' €';
+    $('s-modelos').textContent=s.modelos_locales.length;$('s-rag').textContent=s.documentos_rag;
+    $('s-eventos').textContent=s.eventos_auditoria;
+    const u=s.uptime_s;const hh=Math.floor(u/3600),mm=Math.floor(u%3600/60);
+    $('s-uptime').textContent=hh+'h '+mm+'m';
+  }catch(e){$('statsInicio').innerHTML='<p class="warn">No se puede conectar con el backend: '+e.message+'</p>';}
+}
+
+// --- Chat ---
+function addMsg(quien,texto,extra){
+  const d=document.createElement('div');d.className='msg '+quien;
+  d.textContent=texto;if(extra){const s=document.createElement('small');s.textContent=extra;d.appendChild(s);}
+  $('chatBox').appendChild(d);$('chatBox').scrollTop=$('chatBox').scrollHeight;
+}
+async function enviarChat(){
+  const m=$('chatInput').value.trim();if(!m)return;$('chatInput').value='';
+  addMsg('user',m);
+  try{const r=await api('/api/ia/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mensaje:m})});
+    addMsg('ai',r.respuesta,'Proveedor: '+(r.proveedor||r.modo)+' · Modelo: '+r.modelo);}
+  catch(e){addMsg('ai','Error: '+e.message);}
+}
+async function enviarDirectiva(){
+  const d=$('directivaInput').value.trim();if(!d)return;
+  $('directivaOut').style.display='block';$('directivaOut').textContent='Analizando directiva…';
+  try{const r=await api('/api/ia/directiva',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({directiva:d})});
+    $('directivaOut').textContent=r.respuesta;}catch(e){$('directivaOut').textContent='Error: '+e.message;}
+}
+
+// --- Líneas ---
+async function altaLinea(){
+  $('altaOut').textContent='Procesando…';
+  try{const r=await api('/api/v1/suscriptores/alta',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({nombre:$('al-nombre').value,dni:$('al-dni').value,telefono:$('al-tel').value,tarifa:$('al-tarifa').value})});
+    $('altaOut').textContent='✓ Registro de demostración creado\n  Titular: '+r.nombre+'\n  Teléfono: '+r.telefono+'\n  Tarifa de ejemplo: '+r.tarifa+
+      '\n  Perfil: '+r.perfil_red+'\n  Enlace NTN simulado: '+r.enlace_ntn_simulado+'\n  Identificador no activable: '+r.identificador_demo+
+      '\n  Huella demo: '+r.huella_demo+'\n  Importe referencial: '+r.importe_referencial_eur+' € · '+r.estado_legal+'\n  '+r.aviso;
+  }catch(e){$('altaOut').textContent='✗ '+e.message;}
+}
+async function auditarLinea(){
+  const t=$('bus-tel').value.trim();if(!t)return;$('audOut').textContent='Consultando…';
+  try{const r=await api('/api/v1/suscriptores/'+encodeURIComponent(t));
+    $('audOut').textContent='SUSCRIPTOR\n  Nombre: '+r.suscriptor.nombre+' · DNI: '+r.suscriptor.dni+
+      '\n  Tarifa: '+r.suscriptor.tarifa+' · Perfil: '+r.suscriptor.perfil_red+
+      '\n  Estado legal: '+r.suscriptor.estado_legal+' · Huella demo (no ZK): '+(r.suscriptor.certificado_did||'—')+
+      '\n  Datos consumidos: '+r.suscriptor.datos_consumidos_gb+' GB · Alta: '+r.suscriptor.fecha_alta+
+       '\n  Identificador demo: '+r.suscriptor.espin_qr+'\n'+
+      (r.facturas.length?'FACTURAS\n'+r.facturas.map(f=>'  '+f.id_factura+' · '+f.monto+' € · '+f.estado_pago+' · '+f.fecha_emision).join('\n'):'Sin facturas.');
+    cargarStats();}catch(e){$('audOut').textContent='✗ '+e.message;}
+}
+async function cargarStats(){
+  try{const s=await api('/api/v1/suscriptores/stats');
+    $('statsOut').innerHTML='<div class="grid">'+
+      '<div class="stat"><small>Líneas</small><b>'+s.lineas_activas+'</b></div>'+
+      '<div class="stat"><small>Validaciones CNMC reales</small><b>'+s.lineas_validadas+'</b></div>'+
+      '<div class="stat"><small>Ingresos cobrados (demo)</small><b>'+s.facturacion_euros+' €</b></div>'+
+      '<div class="stat"><small>Nodos</small><b>'+s.nodos_activos+'</b></div></div>';
+  }catch(e){}
+}
+
+// --- Agentes ---
+async function ejecutarAgentes(){
+  const t=$('ag-tarea').value.trim();if(!t)return;
+  $('agOut').innerHTML='<p class="warn">Ejecutando enjambre…</p>';
+  try{const r=await api('/api/agentes/ejecutar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tarea:t})});
+    let html='<div class="log" style="max-height:none">';
+    r.pasos.forEach(p=>{html+='\n═══ '+p.agente.toUpperCase()+' ('+p.duracion_ms+' ms · '+p.modo+') ═══\n'+p.contenido+'\n';});
+    html+='\n⏱ Total: '+r.duracion_total_s+' s</div>';
+    $('agOut').innerHTML=html;cargarLogAgentes();
+  }catch(e){$('agOut').innerHTML='<p class="warn">✗ '+e.message+'</p>';}
+}
+async function cargarLogAgentes(){
+  try{const r=await api('/api/agentes/estado');
+    $('agLog').textContent=r.eventos.map(e=>'['+e.timestamp+'] '+e.evento+' · '+e.origen_ip).join('\n');}
+  catch(e){$('agLog').textContent='No disponible';}
+}
+
+// --- Capacidades ---
+async function cargarCapacidades(){
+  try{const r=await api('/api/xy10/capacidades?q='+encodeURIComponent($('cap-q').value));
+    $('capList').innerHTML=r.capacidades.map(c=>
+      '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.07)">'+
+      '<div><span class="mono">#'+c.id+'</span> <b>'+c.nombre+'</b> <span class="chip">'+c.modulo+'</span></div>'+
+      '<button class="btn sec" style="padding:6px 12px;font-size:.75rem" onclick="ejecutarCap('+c.id+')">Ejecutar</button></div>').join('')||
+      '<p>Sin resultados.</p>';
+  }catch(e){$('capList').textContent='Error: '+e.message;}
+}
+async function ejecutarCap(id){
+  try{const r=await api('/api/xy10/ejecutar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({capability_id:id,payload:'manual'})});
+    alert('#'+id+' '+r.nombre+'\nEstado: '+r.status);cargarMemXY10();}catch(e){alert(e.message);}
+}
+async function cargarMemXY10(){
+  // memoria xy10 no expuesta por API completa; mostramos eventos recientes
+  try{const r=await api('/api/gpt10/historial');
+    $('capMem').textContent=r.registros.slice(0,8).map(x=>'['+x.timestamp.slice(0,19)+'] '+x.detected_intent+' · '+x.user_input.slice(0,60)).join('\n');}
+  catch(e){$('capMem').textContent='—';}
+}
+
+// --- RAG ---
+async function ingestarRAG(){
+  try{const r=await api('/api/rag/ingestar',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({titulo:$('rag-titulo').value||'documento',texto:$('rag-texto').value})});
+    $('ragOut').textContent='✓ Indexado. Total de documentos: '+r.total_documentos;$('rag-texto').value='';}
+  catch(e){$('ragOut').textContent='✗ '+e.message;}
+}
+async function buscarRAG(){
+  const q=$('rag-q').value.trim();if(!q)return;
+  try{const r=await api('/api/rag/buscar?q='+encodeURIComponent(q)+'&k=5');
+    $('ragOut').textContent=r.resultados.length?r.resultados.map(x=>'['+x.titulo+' · '+x.score+']\n'+x.fragmento).join('\n\n'):'Sin resultados.';
+  }catch(e){$('ragOut').textContent='✗ '+e.message;}
+}
+
+// --- Proveedores IA ---
+async function cargarProveedores(){
+  try{
+    const d=await api('/api/ia/proveedores');
+    $('iaActivo').textContent=d.activo;
+    const mapa={activo:'ACTIVO',ok:'conectado',sin_clave:'falta clave',clave_invalida:'clave inválida',sin_conexion:'sin conexión',error:'error',desconocido:'?'};
+    $('provList').innerHTML=d.proveedores.map(p=>{
+      const est=p.id===d.activo?'ACTIVO':mapa[p.estado]||p.estado;
+      const estCls=(est==='ACTIVO'||est==='conectado')?'estado-ia ia-on':'estado-ia ia-off';
+      return '<div style="padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:16px;margin-bottom:10px;background:rgba(255,255,255,.02)">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
+        '<div><b style="color:var(--cian)">'+p.nombre+'</b> '+(p.gratis?'<span class="chip">GRATIS</span>':'<span class="chip" style="border-color:rgba(255,209,102,.4);color:#ffd166">DE PAGO</span>')+' '+(p.local?'<span class="chip">OFFLINE</span>':'')+'</div>'+
+        '<span class="'+estCls+'" style="font-size:.7rem">'+est+'</span></div>'+
+        '<p style="font-size:.82rem;margin-top:6px">'+p.nota+'</p>'+
+        (p.clave_necesaria?'<p style="font-size:.75rem;color:var(--sub)">Clave '+(p.clave_presente?'<span class="ok">detectada</span>':'<span class="warn">pendiente</span>')+' · var: '+p.clave_env+'</p>':'')+
+        '<div class="fila" style="margin-top:8px"><select id="sel-'+p.id+'">'+
+        (p.modelos_recomendados&&p.modelos_recomendados.length?p.modelos_recomendados.map(m=>'<option'+(m===p.modelo?' selected':'')+'>'+m+'</option>').join(''):'<option>'+p.modelo+'</option>')+
+        '</select><button class="btn sec" style="padding:8px 14px;font-size:.78rem" onclick="cambiarProv(\''+p.id+'\')">'+(d.activo===p.id?'Activo':'Usar este')+'</button></div></div>';
+    }).join('');
+  }catch(e){$('provList').textContent='Error: '+e.message;}
+}
+async function cambiarProv(id){
+  try{
+    const sel=$('sel-'+id);const modelo=sel?sel.value:'';
+    const r=await api('/api/ia/cambiar_proveedor',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proveedor:id,modelo:modelo})});
+    alert('Proveedor activo: '+r.proveedor+'\nModelo: '+r.modelo+'\nEstado: '+r.estado);
+    cargarProveedores();refrescarIA();
+  }catch(e){alert(e.message);}
+}
+
+// --- Sistema ---
+async function cargarSistema(){
+  try{const s=await api('/api/sistema/estado');
+    $('sysGrid').innerHTML=
+      '<div class="stat"><small>Versión</small><b style="font-size:1.1rem">'+s.version+'</b></div>'+
+      '<div class="stat"><small>IA local</small><b>'+(s.ia_disponible?'ACTIVA':'OFFLINE')+'</b></div>'+
+      '<div class="stat"><small>Modelo</small><b style="font-size:1rem">'+(s.modelo_ia||'—')+'</b></div>'+
+      '<div class="stat"><small>Modelos instalados</small><b>'+s.modelos_locales.join(', ')+'</b></div>'+
+      '<div class="stat"><small>Líneas</small><b>'+s.lineas_activas+'</b></div>'+
+      '<div class="stat"><small>Ingresos cobrados (demo)</small><b>'+s.facturacion_euros+' €</b></div>'+
+      '<div class="stat"><small>Conversaciones IA</small><b>'+s.conversaciones_ia+'</b></div>'+
+      '<div class="stat"><small>Temperatura fija de ejemplo</small><b>'+s.termodinamica.temperatura_rack_c+' °C</b></div>';
+    const capas=await api('/api/capas');
+    $('capTotal').textContent=capas.total;
+    const bloq={};capas.capas.forEach(c=>bloq[c.bloque]=(bloq[c.bloque]||0)+1);
+    $('capLog').textContent=Object.entries(bloq).map(([b,n])=>b+': '+n+' capas').join('\n');
+  }catch(e){$('sysGrid').innerHTML='<p class="warn">Error: '+e.message+'</p>';}
+}
+
+// --- Inicialización ---
+cargarInicio();
+</script>
+</body>
+</html>

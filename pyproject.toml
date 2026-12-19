@@ -1,0 +1,13 @@
+[project]
+name = "iman-10g-local"
+version = "10.8.0"
+description = "Local AI and telecom simulation with FastAPI"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "httpx>=0.27",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
